@@ -77,7 +77,7 @@ pre-commit = "^4.0.1"
 flake8 = ">=6.1,<8.0"
 ipdb = "^0.13.13"
 bump2version = "^1.0.1"
-zensical = "^0.1.0"
+zensical = "^0.1.4"
 
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]
