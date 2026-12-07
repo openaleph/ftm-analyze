@@ -98,6 +98,9 @@ push-docker-gliner-gpu:
 push-docker-transformers-gpu:
 	docker push $(DOCKER_REGISTRY)/$(DOCKER_IMAGE):transformers-gpu
 
+bump:
+	poetry run cz bump
+
 clean:
 	rm -fr build/
 	rm -fr dist/
@@ -111,4 +114,4 @@ clean:
 
 documentation:
 	zensical build
-	putfs sync --delete ./site putfs://static.darc.zone/darc.li/docs/ftm-analyze
+	putfs sync --delete ./site putfs://static.darc.host/darc.li/docs/ftm-analyze
