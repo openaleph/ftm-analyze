@@ -33,9 +33,11 @@ After annotation, the same property is rewritten in place to:
 Serious crime involving Jane‍__LEG__‍__PER__‍__janedoe__ Doe‍__LEG__‍__PER__‍__janedoe__ at Acme‍__LEG__‍__ORG__‍__acmegmbh__‍__LLC__ GmbH‍__LEG__‍__ORG__‍__acmegmbh__‍__LLC__. Contact: jane@doe.org‍__EMAIL__
 ```
 
-Plain text without annotations passes through unchanged. Repeated passes are
-idempotent – the regex used for replacement has ZWJ lookarounds that skip
-already-decorated words.
+Plain text without annotations passes through unchanged. Repeated passes are idempotent: a word already followed by a ZWJ marker (directly, or before the next space as `Jean` in a decorated `Jean-Pierre`) is not decorated again.
+
+## Matching
+
+All surface forms of an entity are matched in one pass with a [shingles](https://github.com/dataresearchcenter/shingles) `PhraseMatcher`, on whole words and as written (case kept, NFC normalized): `Jane` never matches inside `Janet`. Words split at apostrophes and hyphens, so `Doe` still matches in `Doe's` and `Doe-led` (`Doe‍__PER__'s`). The text between the words of a form is compared too, minus whitespace: `Jane Doe` matches across a line break, but not `Jane. Doe` or `Jane, Doe`, and an email address does not match a hostname made of the same words. Punctuation a form ends with (`Acme Inc.`) goes before the markers where the text has it too, unless a word follows directly.
 
 ## Marker codes
 
@@ -91,8 +93,7 @@ contents annotated.
 
 ## Cross-script
 
-Surface forms split on whitespace, so non-Latin scripts decorate per word
-without script-aware tokenization:
+Words are Unicode letters, digits and combining marks, so non-Latin scripts decorate per word like Latin ones. Scripts written without spaces between words (Han, Hiragana, Katakana, Thai, Lao, Khmer, Myanmar) are matched per character instead, so a name is found inside a run of text and carries one marker group at its end, directly before the next character; a short form can therefore also match inside a longer word (`東京` in `東京都`). A Hebrew or Arabic name with an attached prefix (`בישראל`) is one word and is not matched by the bare name.
 
 ```
 Владимир‍__LEG__‍__PER__‍__vladimirputin__ Путин‍__LEG__‍__PER__‍__vladimirputin__
@@ -100,10 +101,7 @@ without script-aware tokenization:
 
 ## Overlapping surface forms
 
-Longer surface forms are decorated first. If both `Jane Doe` and `Jane` are
-known mentions, the two-word form is matched first, and the lookaround guard
-then prevents the standalone `Jane` rule from re-tagging the already-decorated
-word. The standalone form still applies wherever `Jane` appears on its own.
+Matching is leftmost-longest. If both `Jane Doe` and `Jane` are known mentions, `Jane Doe` is decorated as a whole with its own markers, and the standalone form applies wherever `Jane` appears on its own. A word is never decorated twice.
 
 ## Enable
 

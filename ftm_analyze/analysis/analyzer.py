@@ -113,14 +113,23 @@ class Mention(BaseModel):
 
     def to_entity(self) -> EntityProxy | None:
         if self.schema_name:
-            return make_entity(
+            # entities carry their names as written in the text (and the
+            # caption of the entity a lookup resolved them to), the normalized
+            # names are for mentions and the document's tags
+            surface = self.annotate_values or self.names
+            names = {self.canonized_value, *surface} - {None}
+            entity = make_entity(
                 {
                     "id": make_entity_id(self.key),
                     "schema": self.schema_name,
-                    "caption": self.caption,
-                    "properties": {"name": list(self.names), "proof": [self.entity_id]},
+                    "caption": self.canonized_value or pick_name(list(surface)),
+                    "properties": {"name": list(names), "proof": [self.entity_id]},
                 }
             )
+            # the name of a place is its address
+            if entity.schema.is_a("Address"):
+                entity.add("full", pick_name(list(surface)))
+            return entity
         schema = MENTIONS.get(self.resolved_prop)
         if schema:
             mention = model.make_entity("Mention")
