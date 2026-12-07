@@ -95,7 +95,9 @@ def test_analyze_extract_known_names(monkeypatch, tmp_path):
     assert [e.schema.name for e in res] == ["PublicBody", "PlainText"]
     public_body, doc = res
     assert public_body.first("proof") == "test-known"
-    assert "bundesamt für verfassungsschutz" in public_body.get("name")
+    # entities carry the name as written, the document's tags are normalized
+    assert public_body.get("name") == ["Bundesamt für Verfassungsschutz"]
+    assert public_body.caption == "Bundesamt für Verfassungsschutz"
     assert "bundesamt für verfassungsschutz" in doc.get("companiesMentioned")
     assert f"Bundesamt{ZWJ}__LEG__{ZWJ}__ORG__" in doc.first("bodyText")
 
@@ -231,6 +233,7 @@ def test_analyze_resolve_locations(monkeypatch, tmp_path):
     assert entity is not None
     assert entity.schema.name == "Address"
     assert entity.first("proof") == "doc"
+    assert entity.get("full") == ["Ukraine"]
 
     # unknown locations emit nothing, as before
     assert _resolve("Atlantis") is None

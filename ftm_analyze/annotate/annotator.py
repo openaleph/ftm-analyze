@@ -12,12 +12,17 @@ same-position terms via a ``pattern_capture`` filter so proximity queries like
 """
 
 import re
-from typing import Self
+from typing import Iterable, Self
 
+import regex
 from followthemoney import E, EntityProxy, Property, Schema, model, registry
 from normality import collapse_spaces, slugify
 from pydantic import BaseModel
 from rigour.names import normalize_name, pick_name
+from rigour.text.normalize import Normalize
+from shingles.match import PhraseMatcher, phrase_patterns
+from shingles.normalize import Normalizer
+from shingles.tokenize import Profile, tokenize
 
 from ftm_analyze.analysis.util import (
     TAG_COMPANY,
@@ -45,6 +50,26 @@ ORG = "Organization"
 LEG = "LegalEntity"
 NAMED = {TAG_COMPANY.name, TAG_PERSON.name, TAG_NAME.name}
 HTML_TAG_RE = r"<[^>]*>"
+SPACE_RE = re.compile(r"\s")
+# start of a marker in annotated text; a bare ZWJ also occurs in plain text
+MARKER = ZWJ + "__"
+
+# Surface forms are matched as written (case kept, NFC only), on whole words.
+# Words split at apostrophes and hyphens, so "Doe" also matches in "Doe's" and
+# "Doe-led"; `_` is a word character, so the `__CODE__` markers of annotated
+# text stay words of their own and never match a value. Scripts written
+# without spaces between words have one token per character (with its marks),
+# so a name matches inside a run of text ("习近平" in "国家主席习近平今天").
+UNSEGMENTED = r"\p{Han}\p{Hiragana}\p{Katakana}\p{Thai}\p{Lao}\p{Khmer}\p{Myanmar}"
+SURFACE = Profile(
+    name="annotate",
+    pattern=regex.compile(
+        rf"(?V1)[{UNSEGMENTED}]\p{{M}}*"
+        rf"|[[\p{{L}}\p{{N}}_]--[{UNSEGMENTED}]]"
+        rf"[[\p{{L}}\p{{N}}_\p{{M}}]--[{UNSEGMENTED}]]*"
+    ),
+    normalizer=Normalizer(Normalize.NFC),
+)
 
 
 def clean_text(text: str) -> str:
@@ -130,19 +155,7 @@ class Annotation(BaseModel):
         return ZWJ + ZWJ.join(f"__{c}__" for c in codes)
 
     def annotate(self, text: str) -> str:
-        suffix = self.suffix
-        if not suffix or not self.value.strip():
-            return text
-        surface_words = self.value.split()
-        replacement = " ".join(w + suffix for w in surface_words)
-        # Skip surface words that are already followed by a ZWJ marker so
-        # overlapping annotations (e.g. "Jane" and "Jane Doe") and repeated
-        # passes stay idempotent.
-        pattern = rf"(?<!{ZWJ}){re.escape(self.value)}(?!{ZWJ})"
-        try:
-            return re.sub(pattern, replacement, text)
-        except Exception:
-            return text
+        return Decorator([self])(text)
 
     def update(self, a: Self) -> None:
         if self.value != a.value:
@@ -171,10 +184,74 @@ class Annotation(BaseModel):
         )
 
 
+class Decorator:
+    """Annotations compiled into one `PhraseMatcher`, applied in one pass.
+
+    Matches are leftmost-longest on whole words: "Jane Doe" is decorated as a
+    whole, "Jane" only where it stands alone, and never inside "Janet". The
+    text between the words of a value has to match too, minus whitespace.
+    """
+
+    def __init__(self, annotations: Iterable[Annotation]) -> None:
+        # one rule per pattern; values that only differ in whitespace or in
+        # the punctuation around them share a pattern, the first by value wins
+        rules: dict[str, tuple[str, str]] = {}
+        for a in sorted(annotations, key=lambda a: a.value):
+            tokens = tokenize(a.value, SURFACE)
+            # the words and what is written between them, minus whitespace:
+            # "Jane Doe" doesn't match "Jane. Doe", nor an email a hostname
+            pattern = "".join(phrase_patterns([a.value], SURFACE, gaps=True))
+            if pattern and pattern not in rules:
+                suffix = a.suffix
+                if suffix:
+                    tail = SPACE_RE.split(a.value[tokens[-1].end :], maxsplit=1)[0]
+                    rules[pattern] = (suffix, tail)
+        self.rules = list(rules.values())
+        self.matcher = PhraseMatcher(rules, gaps=True) if rules else None
+
+    def __call__(self, text: str) -> str:
+        if self.matcher is None:
+            return text
+        tokens = tokenize(text, SURFACE)
+        parts: list[str] = []
+        pos = 0
+        for m in self.matcher.find(tokens, text):
+            suffix, tail = self.rules[m.pattern]
+            end = m.end
+            # punctuation the value ends with ("Inc.") goes before the suffix
+            # where the text has it too, unless a word follows ("Hooligan-"
+            # in "Hooligan-Gruppen"): a suffix never touches the next word
+            if (
+                tail
+                and text.startswith(tail, end)
+                and SURFACE.pattern.match(text, end + len(tail)) is None
+            ):
+                end += len(tail)
+            # Skip surface words that are already followed by a ZWJ marker so
+            # repeated passes stay idempotent. The marker sits before the next
+            # space, not always right after the match ("Jean" in a decorated
+            # "Jean-Pierre").
+            space = SPACE_RE.search(text, end)
+            if MARKER in text[end : space.start() if space else len(text)]:
+                continue
+            # each surface word of the span carries the suffix, after its
+            # trailing punctuation ("Mrs.") but before the following space
+            for i in range(m.first, m.last):
+                space = SPACE_RE.search(text, tokens[i].end, tokens[i + 1].start)
+                if space is not None:
+                    parts.extend((text[pos : space.start()], suffix))
+                    pos = space.start()
+            parts.extend((text[pos:end], suffix))
+            pos = end
+        parts.append(text[pos:])
+        return "".join(parts)
+
+
 class Annotator:
     def __init__(self, entity: EntityProxy) -> None:
         self.entity = entity
         self.annotations: dict[str, Annotation] = {}
+        self._decorator: Decorator | None = None
 
     def add(self, a: Annotation) -> None:
         if not a.props & set(MENTION_TYPES):
@@ -184,6 +261,7 @@ class Annotator:
             self.annotations[a.value].update(a)
         else:
             self.annotations[a.value] = a
+        self._decorator = None
 
     def add_tag(self, prop: Property | str, value: str) -> None:
         if isinstance(prop, Property):
@@ -196,14 +274,13 @@ class Annotator:
         self.add(a)
 
     def annotate_text(self, text: str) -> str:
-        # Decorate longer surface forms first so "Jane Doe" is matched before
-        # "Jane" alone; the lookaround in Annotation.annotate then leaves the
-        # already-tagged words untouched on subsequent passes.
-        for a in sorted(
-            self.annotations.values(), key=lambda a: len(a.value), reverse=True
-        ):
-            text = a.annotate(text)
-        return text
+        # All surface forms in one pass: leftmost-longest matching decorates
+        # "Jane Doe" as a whole and "Jane" only where it stands alone, so no
+        # sorting is needed; the ZWJ check in Decorator leaves already-tagged
+        # words untouched on subsequent passes.
+        if self._decorator is None:
+            self._decorator = Decorator(self.annotations.values())
+        return self._decorator(text)
 
     def patch_entity(self, target: EntityProxy) -> None:
         """Replace each text-typed property on ``target`` with the annotated

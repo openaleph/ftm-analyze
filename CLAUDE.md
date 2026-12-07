@@ -147,6 +147,7 @@ GLiNER settings: `FTM_ANALYZE_GLINER_MODEL`, `FTM_ANALYZE_GLINER_THRESHOLD`
 - **rigour**: Name normalization and entity type classification heuristics
 - **schwifty**: IBAN validation and parsing
 - **countrytagger**: Location-to-country mapping
+- **shingles**: Tokenizer and Aho-Corasick `PhraseMatcher` for annotations (import from modules, e.g. `shingles.match`)
 
 ### Annotate Module
 
@@ -182,12 +183,21 @@ Jane‍__LEG__‍__PER__‍__janedoe__ Doe‍__LEG__‍__PER__‍__janedoe__
   emitted.
 - **Pattern mentions** (emails, phones, IBANs) carry the type marker only, no
   entity id.
-- **Idempotent.** `Annotation.annotate` uses ZWJ lookarounds so repeated passes
-  and overlapping surface forms (`"Jane Doe"` vs `"Jane"`) don't re-decorate
-  already-tagged words. `Annotator.annotate_text` applies longer surface forms
-  first so the lookaround-guard works correctly.
-- **Cross-script.** Surface forms split on whitespace, so Cyrillic/Arabic/etc.
-  spans decorate per word without needing script-aware tokenization.
+- **Matching.** `Decorator` compiles all surface forms into one shingles
+  `PhraseMatcher` (leftmost-longest, one pass per text) over the local
+  `SURFACE` profile: whole words, case kept, NFC; words split at apostrophes
+  and hyphens so `Doe's` / `Doe-led` still match `Doe`; `_` is a word
+  character so `__CODE__` markers never match a value. The text between
+  the words of a form is compared too, minus whitespace (shingles `gaps`), so
+  `Jane Doe` doesn't match `Jane. Doe`. Overlapping forms (`"Jane Doe"` vs `"Jane"`)
+  need no sorting: the longer one wins where it occurs.
+- **Idempotent.** A match already followed by a ZWJ marker (directly or
+  before the next space) is skipped, so repeated passes don't re-decorate
+  already-tagged words.
+- **Cross-script.** Words are Unicode letters, digits and combining marks, so
+  Cyrillic/Arabic/etc. spans decorate per word like Latin ones. Scripts
+  without spaces between words (Han, Kana, Thai, Lao, Khmer, Myanmar) are
+  tokenized per character, so names match inside a run of text.
 
 ### Test Fixtures
 
