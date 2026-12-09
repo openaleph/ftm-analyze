@@ -49,17 +49,6 @@ jobs:
       with:
         path: ~/.cache/pre-commit
         key: pre-commit-${{ runner.os }}-${{ env.PY }}-${{ hashFiles('.pre-commit-config.yaml') }}
-    - name: Set up predict model cache
-      id: cache-predict
-      uses: actions/cache@v6
-      with:
-        path: ~/models/model_type_prediction.ftz
-        key: ftm-model-type-predict
-    - name: Download predict model
-      if: steps.cache-predict.outputs.cache-hit != 'true'
-      run: |
-        mkdir ~/models
-        wget -O ~/models/model_type_prediction.ftz  https://cdn.investigativedata.org/ftm-analyze/model_type_prediction.ftz
     - name: Install dependencies
       run: poetry install --with dev --extras ner-spacy
     - name: Test spacy download cache
@@ -78,8 +67,6 @@ jobs:
     - name: Lint with flake8
       run: make lint
     - name: Test with pytest
-      env:
-        FTM_ANALYZE_NER_TYPE_MODEL_PATH: /home/runner/models/model_type_prediction.ftz
       run: make test
     - name: Test building
       run: poetry build
@@ -133,10 +120,8 @@ jobs:
       run: sudo apt-get install pkg-config libleveldb-dev
     - name: Install dependencies
       run: poetry install --with dev
-    - name: Build docs
-      run: poetry run zensical build
-    - name: Push docs
+    - name: Build and push docs
       env:
         PUTFS_API_KEY: ${{ secrets.PUTFS_API_KEY }}
         PUTFS_API_SECRET: ${{ secrets.PUTFS_API_SECRET }}
-      run: pipx run --spec "putfs[client]" putfs sync --delete ./site putfs://static.darc.host/darc.li/docs/ftm-analyze
+      run: poetry run make documentation
