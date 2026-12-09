@@ -1,3 +1,14 @@
+## 5.4.2-rc.0 (2026-12-09)
+
+### Feat
+
+- **ci**: switch to commitizen, release workflow
+- **analyzer**: use upstream shingles lib, refactor annotation with Decorator
+
+### Fix
+
+- **ci**: tweak documentation build, drop fasttext model
+
 ## 5.4.1 (2026-11-27)
 
 ## 5.4.1-rc1 (2026-11-25)
