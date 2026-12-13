@@ -66,10 +66,10 @@ ftm_analyze/analysis/
 │   ├── bert.py           # BERT
 │   ├── gliner.py         # GLiNER
 │   └── juditha.py        # Known names via the juditha Aho-Corasick automaton
-├── aggregate.py          # merge_spans, NameAggregator (merge by position, dedupe, opt-in fastText filter), TagAggregator
+├── aggregate.py          # merge_spans, NameAggregator (merge by position, dedupe, fastText filter), TagAggregator
 ├── refine.py             # clean_name, is_rigour_org, NER tag <-> property maps
 ├── patterns.py           # Pattern extraction (emails, phones, IBANs)
-├── ft_type_model.py      # Opt-in fastText type model
+├── ft_type_model.py      # fastText type model (noise filter for NER results)
 ├── language.py           # Language detection via fastText
 ├── country.py            # Location-to-country resolution
 └── util.py               # Shared utilities and constants
@@ -116,7 +116,7 @@ Input Entity
 Output: Entity fragments + Annotated source entity
 ```
 
-**Filtering**: there is no separate noise filter by default (the fastText type model filter is opt-in via `FTM_ANALYZE_NER_TYPE_MODEL_CONFIDENCE`, known names skip it). A name needs a letter and at most 100 chars (`test_name`), GLiNER applies its own confidence threshold, and the NER model's label is trusted: the only re-classification is a legal form in the name (rigour `ORG_CLASS` symbols, e.g. GmbH, e.V.) making it an organization.
+**Filtering**: the fastText type model filters noise from the NER results (`FTM_ANALYZE_NER_TYPE_MODEL_CONFIDENCE`, default `0.85`, `0` disables it, loaded lazily, known names skip it). A name needs a letter and at most 100 chars (`test_name`), GLiNER applies its own confidence threshold, and the NER model's label is trusted: the only re-classification is a legal form in the name (rigour `ORG_CLASS` symbols, e.g. GmbH, e.V.) making it an organization.
 
 **Known names vs. lookup**: the automaton (`FTM_ANALYZE_EXTRACT_KNOWN_NAMES`) finds exact, multi-token known names (single tokens only for places) with their schema, also where NER missed them. The lookup (`FTM_ANALYZE_RESOLVE_MENTIONS`) is fuzzy and covers what the automaton can't: single-word names, spelling variants, inflections, OCR noise. So it only runs on mentions without a schema; known names keep the caption of their surface form, not juditha's canonical caption.
 
@@ -135,7 +135,7 @@ Settings via environment variables with `FTM_ANALYZE_` prefix (see `settings.py`
 | `FTM_ANALYZE_NER_ENGINE` | `spacy` | NER engine: spacy, flair, bert, gliner |
 | `FTM_ANALYZE_RESOLVE_MENTIONS` | `false` | Link mentions (PER/ORG/LOC) to known entities via a batched, fuzzy juditha lookup (`lookup_mentions`), skipping known names from the automaton |
 | `FTM_ANALYZE_EXTRACT_KNOWN_NAMES` | `false` | Extract known names via the juditha Aho-Corasick automaton (local store, or a `juditha serve` gRPC server via `JUDITHA_URI=grpc://…`), emitted as entities (not Mentions) |
-| `FTM_ANALYZE_NER_TYPE_MODEL_CONFIDENCE` | not set | Opt-in fastText type model filter for NER results (model at `FTM_ANALYZE_NER_TYPE_MODEL_PATH`, not in the Docker images) |
+| `FTM_ANALYZE_NER_TYPE_MODEL_CONFIDENCE` | `0.85` | fastText type model filter for NER results, `0` disables it (model at `FTM_ANALYZE_NER_TYPE_MODEL_PATH`, shipped in the Docker images, loaded lazily, known names skip it) |
 | `FTM_ANALYZE_ANNOTATE` | `false` | Rewrite text properties with ZWJ per-word entity markers (see Annotate Module) |
 
 Spacy model overrides: `FTM_ANALYZE_SPACY_MODELS_DEU=de_core_news_lg`

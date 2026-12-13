@@ -9,6 +9,17 @@ from ftm_analyze.settings import Settings
 
 settings = Settings()
 SPACY_MODELS = settings.spacy_models.model_dump()
+# Only the entities are used. In the CNN pipelines (sm / md / lg) the NER has
+# its own tok2vec, so everything else can go: about 2.5x faster.
+UNUSED_PIPES = [
+    "tagger",
+    "morphologizer",
+    "parser",
+    "senter",
+    "attribute_ruler",
+    "lemmatizer",
+    "trainable_lemmatizer",
+]
 
 
 # Cache every distinct configured model, so multilingual corpora never evict
@@ -19,7 +30,12 @@ def _load_model(model):
     """Load the spaCy model for the specified language"""
     import spacy
 
-    return spacy.load(model)
+    nlp = spacy.load(model, exclude=UNUSED_PIPES)
+    # a shared tok2vec nothing listens to anymore
+    if "tok2vec" in nlp.pipe_names:
+        if not nlp.get_pipe("tok2vec").listening_components:
+            nlp.remove_pipe("tok2vec")
+    return nlp
 
 
 def _get_models(entity: EntityProxy):

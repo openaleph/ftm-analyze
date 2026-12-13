@@ -120,7 +120,7 @@ This way, ftm-analyze can extract countries even if the name of the country isnâ
 
 The default spaCy models are trained on generic web content. Depending on the contents of the files you upload to ftm-analyze, the precision of the named entities returned by these models may vary.
 
-ftm-analyze doesn't filter the named entities beyond the checks above, and keeps the label of the NER model, as the model is the only part that sees the context of a name. The one exception is a legal form in the name (e.g. "GmbH" or "e.V."), which makes it an organization. Earlier versions filtered them with a [fastText classifier model](https://github.com/alephdata/followthemoney-typepredict) and re-classified them with name heuristics, both judged the name alone and removed or mistyped more real names than noise. The fastText filter is still available as opt-in, see [`ner_type_model_confidence`](./reference/settings.md#ner_type_model_confidence). To get fewer false positives, use a more precise NER engine (e.g. `gliner`, with its `gliner_threshold`).
+ftm-analyze filters noise from the named entities with a [fastText classifier model](https://github.com/alephdata/followthemoney-typepredict), see [`ner_type_model_confidence`](./reference/settings.md#ner_type_model_confidence), and keeps the label of the NER model. The one exception is a legal form in the name (e.g. "GmbH" or "e.V."), which makes it an organization. To get fewer false positives, use a more precise NER engine (e.g. `gliner`, with its `gliner_threshold`).
 
 ## Pattern extraction
 

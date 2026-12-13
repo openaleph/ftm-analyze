@@ -14,15 +14,17 @@ ghcr.io/openaleph/ftm-analyze:<tag>
 
 | Variant | Tag | Description | Size (est.) |
 |---------|-----|-------------|-------------|
-| **spacy** | `latest`, `spacy` | Full spaCy with 15 language models | ~900MB |
-| **spacy-slim** | `spacy-slim` | spaCy with EN, DE, FR, ES models only | ~650MB |
-| **flair** | `flair` | Flair NER (downloads models at runtime) | ~1.3GB |
-| **gliner** | `gliner` | GLiNER zero-shot NER | ~650MB |
-| **transformers** | `transformers` | HuggingFace transformers (BERT) | ~750MB |
-| **minimal** | `minimal` | No NER backend (for testing/custom setups) | ~550MB |
-| **flair-gpu** | `flair-gpu` | Flair NER with CUDA torch (nvidia runtime required) | ~6.5GB |
-| **gliner-gpu** | `gliner-gpu` | GLiNER zero-shot NER with CUDA torch (nvidia runtime required) | ~6GB |
-| **transformers-gpu** | `transformers-gpu` | HuggingFace transformers (BERT) with CUDA torch (nvidia runtime required) | ~6GB |
+| **spacy** | `latest`, `spacy` | Full spaCy with 15 language models | ~1.35GB |
+| **spacy-slim** | `spacy-slim` | spaCy with EN, DE, FR, ES models only | ~1.1GB |
+| **flair** | `flair` | Flair NER (downloads models at runtime) | ~1.75GB |
+| **gliner** | `gliner` | GLiNER zero-shot NER | ~1.1GB |
+| **transformers** | `transformers` | HuggingFace transformers (BERT) | ~1.2GB |
+| **minimal** | `minimal` | No NER backend (for testing/custom setups) | ~1GB |
+| **flair-gpu** | `flair-gpu` | Flair NER with CUDA torch (nvidia runtime required) | ~7GB |
+| **gliner-gpu** | `gliner-gpu` | GLiNER zero-shot NER with CUDA torch (nvidia runtime required) | ~6.5GB |
+| **transformers-gpu** | `transformers-gpu` | HuggingFace transformers (BERT) with CUDA torch (nvidia runtime required) | ~6.5GB |
+
+All images ship the fastText type model (about 460 MB, included in the sizes above) that filters noise from the NER results, see [`ner_type_model_confidence`](./reference/settings.md#ner_type_model_confidence).
 
 ### Pulling Images
 

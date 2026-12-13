@@ -63,12 +63,8 @@ class NameAggregator(object):
         # known names (from the juditha automaton) with their schemata, these
         # skip the confidence filter
         self.schemata: defaultdict[tuple[str, Property], set[str]] = defaultdict(set)
-        # opt-in fastText confidence filter for NER results, the model is only
-        # loaded if a confidence is set
+        # fastText confidence filter for NER results, the model is loaded lazily
         self.confidence = settings.ner_type_model_confidence
-        self.model = None
-        if self.confidence:
-            self.model = FTTypeModel(str(settings.ner_type_model_path))
 
     def add(self, prop: Property, value: str, schema: str | None = None) -> None:
         if not test_name(value):
@@ -98,10 +94,11 @@ class NameAggregator(object):
             values.discard(None)
             if not values:
                 continue
-            if self.model is None or (key, prop) in self.schemata:
+            if not self.confidence or (key, prop) in self.schemata:
                 yield (key, prop, values)
             else:
-                labels, confidences = self.model.confidence(values)
+                model = FTTypeModel(str(settings.ner_type_model_path))
+                labels, confidences = model.confidence(values)
                 if not _skip_result(labels, confidences, self.confidence):
                     log.debug(
                         f"Fasttext: [{prop}]",

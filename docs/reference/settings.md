@@ -73,9 +73,9 @@ Fallback language used by the spaCy backend when an entity carries no detected/d
 | Env | `FTM_ANALYZE_NER_TYPE_MODEL_CONFIDENCE` |
 | --- | --- |
 | Type | `float` |
-| Default | not set (disabled) |
+| Default | `0.85` |
 
-Opt-in: minimum confidence of the [fastText classifier model](https://github.com/alephdata/followthemoney-typepredict) for an NER result to survive filtering (e.g. `0.85`), results labelled `trash` are always dropped. Lower values let more mentions through. Known names (`extract_known_names`) skip the filter. The model judges the name alone, without its context, and in our benchmarks on German documents it removed more real names than noise, so it is disabled by default.
+Minimum confidence of the [fastText classifier model](https://github.com/alephdata/followthemoney-typepredict) for an NER result to survive filtering, results labelled `trash` are always dropped. Lower values let more mentions through, `0` disables the filter. The model is loaded lazily, known names (`extract_known_names`) skip the filter.
 
 ### `ner_type_model_path`
 
@@ -84,7 +84,7 @@ Opt-in: minimum confidence of the [fastText classifier model](https://github.com
 | Type | `Path` |
 | Default | `./models/model_type_prediction.ftz` |
 
-Path to the fastText classifier used by `ner_type_model_confidence`. The model (about 460 MB) is not part of the Docker images, download it from `https://cdn.investigativedata.org/ftm-analyze/model_type_prediction.ftz`.
+Path to the fastText classifier used by `ner_type_model_confidence`. The model (about 460 MB) is part of the Docker images (at `/app/models/model_type_prediction.ftz`), for a local install download it from `https://cdn.investigativedata.org/ftm-analyze/model_type_prediction.ftz`.
 
 ### `lid_model_path`
 

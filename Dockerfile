@@ -74,6 +74,21 @@ RUN --mount=type=cache,target=/root/.cache/pip \
     pip wheel --no-binary=:pyicu: --wheel-dir=/wheels pyicu
 
 # =============================================================================
+# Stage: models-ftm
+# Download FTM type prediction model (parallel with other stages), used to
+# filter noise from the NER results (`ner_type_model_confidence`)
+# =============================================================================
+FROM python-base AS models-ftm
+
+RUN apt-get update -qq \
+    && apt-get install -qq -y --no-install-recommends wget \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN mkdir -p /app/models \
+    && wget -q -O /app/models/model_type_prediction.ftz \
+        https://cdn.investigativedata.org/ftm-analyze/model_type_prediction.ftz
+
+# =============================================================================
 # Stage: deps-base
 # Install frozen dependencies from requirements.txt
 # =============================================================================
@@ -142,6 +157,10 @@ COPY pyproject.toml setup.py VERSION README.md /app/
 COPY ftm_analyze /app/ftm_analyze
 COPY models /app/models
 
+# FTM type prediction model from the parallel stage, filters noise from the NER
+# results (known names from the juditha automaton skip it)
+COPY --from=models-ftm /app/models/model_type_prediction.ftz /app/models/model_type_prediction.ftz
+
 # Copy .so files necessary for plyvel (juditha) - glob handles both x86_64 and aarch64
 RUN --mount=from=deps-builder,target=/mnt \
     cp /mnt/usr/lib/*-linux-gnu/libleveldb.so.1d /usr/lib/*-linux-gnu/ \
@@ -156,7 +175,8 @@ RUN pip uninstall -y pip setuptools 2>/dev/null || true \
     && rm -rf /root/.cache /tmp/* \
     && find /usr/local/lib/python*/site-packages -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true
 
-ENV PROCRASTINATE_APP="ftm_analyze.tasks.app"
+ENV PROCRASTINATE_APP="ftm_analyze.tasks.app" \
+    FTM_ANALYZE_NER_TYPE_MODEL_PATH=/app/models/model_type_prediction.ftz
 
 # =============================================================================
 # Stage: minimal
