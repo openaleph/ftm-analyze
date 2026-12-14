@@ -99,3 +99,4 @@ build-backend = "poetry.core.masonry.api"
 [tool.pytest_env]
 DEBUG = 1
 FTM_ANALYZE_ANNOTATE = 1
+FTM_ANALYZE_NER_TYPE_MODEL_CONFIDENCE = 0

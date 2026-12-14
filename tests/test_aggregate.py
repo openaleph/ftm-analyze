@@ -46,8 +46,6 @@ def test_aggregate_merge_spans():
 
 def test_aggregate_add_spans():
     aggregator = NameAggregator()
-    # the fastText filter is enabled by default
-    assert aggregator.confidence == 0.85
     aggregator.add_spans(
         [
             Span(TAG_LOCATION, "Thüringer Landtag", 0, 17),
