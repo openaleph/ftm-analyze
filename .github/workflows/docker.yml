@@ -239,13 +239,13 @@ jobs:
             is_default: false
     steps:
       - name: Download amd64 digest
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: digests-${{ matrix.variant.name }}-amd64
           path: ${{ runner.temp }}/digests
 
       - name: Download arm64 digest
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: digests-${{ matrix.variant.name }}-arm64
           path: ${{ runner.temp }}/digests
