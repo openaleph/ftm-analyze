@@ -36,7 +36,7 @@ dependencies = [
 [project.optional-dependencies]
 openaleph = ["openaleph-procrastinate @ git+https://github.com/openaleph/openaleph-procrastinate"]
 ner-flair = ["flair (>=0.15.1,<0.16.0)", "torch (>=2.9.0,<3.0.0)"]
-ner-gliner = ["gliner (>=0.2.29,<0.3.0)", "torch (>=2.9.0,<3.0.0)"]
+ner-gliner = ["gliner (>=0.2.30,<0.3.0)", "torch (>=2.9.0,<3.0.0)"]
 ner-spacy = ["spacy (>=3.8.21,<4.0.0)"]
 ner-transformers = ["transformers (>=5.27.0,<6.0.0)", "torch (>=2.9.0,<3.0.0)"]
 # nvidia/"gpu" flavor: switches torch to the CUDA build (the ner-flair, ner-gliner
