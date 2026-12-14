@@ -33,10 +33,10 @@ def test_analyze_convert_mentions(fixtures_path, documents, monkeypatch, tmp_pat
     assert mention.schema.is_a("Mention")
     resolved_id = mention.first("resolved")
     assert resolved_id not in res
-    assert len(res) == 67
+    assert len(res) == 69
 
     res = {e.id: e for e in logic.analyze_entities(documents, resolve_mentions=True)}
-    assert len(res) == 67
+    assert len(res) == 69
     org = res[resolved_id]
     assert org.schema.is_a("Organization")
     doc = res[org.first("proof")]

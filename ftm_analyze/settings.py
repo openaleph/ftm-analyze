@@ -77,9 +77,9 @@ class Settings(BaseSettings):
     ner_type_model_path: Path = Path("./models/model_type_prediction.ftz")
     """Local path to ftm type predict model"""
 
-    ner_type_model_confidence: float | None = None
-    """Minimum confidence for ftm type predict model (opt-in: the filter is
-    disabled if not set)"""
+    ner_type_model_confidence: float | None = 0.85
+    """Minimum confidence for ftm type predict model (the filter is disabled if
+    set to `0`)"""
 
     ner_engine: Literal["spacy", "flair", "bert", "gliner"] = "spacy"
     """NER engine to use (may need install extra dependencies)"""

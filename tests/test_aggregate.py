@@ -46,8 +46,6 @@ def test_aggregate_merge_spans():
 
 def test_aggregate_add_spans():
     aggregator = NameAggregator()
-    # the fastText filter is opt-in, its model is not loaded by default
-    assert aggregator.model is None
     aggregator.add_spans(
         [
             Span(TAG_LOCATION, "Thüringer Landtag", 0, 17),
@@ -65,11 +63,29 @@ def test_aggregate_add_spans():
     reason="fastText type model not downloaded",
 )
 def test_aggregate_fasttext_filter(monkeypatch):
-    # opt-in: NER results below the confidence are dropped, known names skip it
+    # NER results below the confidence are dropped, known names skip it
     monkeypatch.setattr(aggregate.settings, "ner_type_model_confidence", 0.85)
     aggregator = NameAggregator()
     aggregator.add(TAG_PERSON, "Angela Merkel")
     aggregator.add(TAG_COMPANY, "Bundesamt für Verfassungsschutz")
     assert [values for _, _, values in aggregator.results()] == [{"Angela Merkel"}]
     aggregator.add(TAG_COMPANY, "Bundesamt für Verfassungsschutz", "PublicBody")
+    assert len(list(aggregator.results())) == 2
+
+
+def test_aggregate_fasttext_filter_known_names(monkeypatch):
+    # known names (juditha automaton) skip the filter, so the model is not
+    # even loaded if a text has only known names
+    def fail(*args, **kwargs):
+        raise AssertionError("fastText model loaded for known names")
+
+    monkeypatch.setattr(aggregate.settings, "ner_type_model_confidence", 0.85)
+    monkeypatch.setattr(aggregate, "FTTypeModel", fail)
+    aggregator = NameAggregator()
+    aggregator.add_spans(
+        [
+            Span(TAG_COMPANY, "Bundesamt für Verfassungsschutz", 0, 31, "PublicBody"),
+            Span(TAG_PERSON, "Angela Merkel", 40, 53, "Person"),
+        ]
+    )
     assert len(list(aggregator.results())) == 2
