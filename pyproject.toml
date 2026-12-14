@@ -30,7 +30,7 @@ dependencies = [
     "schwifty (>=2026.11.4,<2027.0.0)",
     "cachetools (<6)",
     "shingles (>=0.1.0,<0.2.0)",
-    "regex (>=2026.12.8,<2027.0.0)",
+    "regex (>=2026.12.10,<2027.0.0)",
 ]
 
 [project.optional-dependencies]
