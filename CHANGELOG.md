@@ -1,3 +1,13 @@
+## 5.4.2-rc.1 (2026-12-16)
+
+### Feat
+
+- **analyzer**: re-introduce the fasttext model (mixed feelings)
+
+### Fix
+
+- **analysis**: adapt tests to slimmed spacy NER pipeline
+
 ## 5.4.2-rc.0 (2026-12-09)
 
 ### Feat
