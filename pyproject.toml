@@ -38,7 +38,7 @@ openaleph = ["openaleph-procrastinate @ git+https://github.com/openaleph/openale
 ner-flair = ["flair (>=0.15.1,<0.16.0)", "torch (>=2.9.0,<3.0.0)"]
 ner-gliner = ["gliner (>=0.2.30,<0.3.0)", "torch (>=2.9.0,<3.0.0)"]
 ner-spacy = ["spacy (>=3.8.21,<4.0.0)"]
-ner-transformers = ["transformers (>=4.0.0,<5.0.0)", "torch (>=2.9.0,<3.0.0)"]
+ner-transformers = ["transformers (>=5.27.1,<6.0.0)", "torch (>=2.9.0,<3.0.0)"]
 # nvidia/"gpu" flavor: switches torch to the CUDA build (the ner-flair, ner-gliner
 # and ner-transformers extras default to the CPU-only build otherwise)
 gpu = ["torch (>=2.9.0,<3.0.0)"]
