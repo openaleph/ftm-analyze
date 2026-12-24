@@ -79,7 +79,7 @@ types-regex = "^2026.12.8"
 pre-commit = "^4.0.1"
 flake8 = ">=7.5.0,<8.0"
 ipdb = "^0.13.13"
-commitizen = "^4.20.1"
+commitizen = "^4.20.6"
 putfs = {extras = ["client"], version = "^0.6.7"}
 zensical = "^0.1.6"
 
